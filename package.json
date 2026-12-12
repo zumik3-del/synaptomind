@@ -43,7 +43,7 @@
   "overrides": {
     "adm-zip": "0.6.1",
     "fast-uri": "4.2.4",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
