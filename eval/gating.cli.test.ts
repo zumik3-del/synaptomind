@@ -23,7 +23,8 @@ const SOURCE_FILES = [
   'embedding.ts',
   'seed.ts',
   'search.ts',
-  'types.ts'
+  'types.ts',
+  'language-pair.ts'
 ] as const
 
 interface StagedEval {

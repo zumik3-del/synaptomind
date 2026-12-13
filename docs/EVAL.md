@@ -115,7 +115,9 @@ it is reported as `xpass` and is still not a failure.
 
 Two measure-only probe categories sit outside the #124 set and carry no
 threshold floor: `no-match` (negative probes) and `pool-dilution` (the F2
-candidate-pool probe described below).
+candidate-pool probe described below). A third `measureOnly` probe, `language-pair`,
+reuses the `retrieval-quality` category and is the cross-language probe described
+below.
 
 ### Negative (no-match) scenarios
 
@@ -273,6 +275,77 @@ queries to the aggregates and has no threshold entry.
 Cost: 905 seeded rows, ~0.4 s in deterministic mode and ~2.7 s in `--real`; the
 4 505-row and 10 000-row corpora add the seed time, not the measured queries.
 
+## Language-pair probe (#298)
+
+`language-pair` (`eval/language-pair.ts`, category `retrieval-quality`,
+`measureOnly`) measures what the default relevance gate costs when a query names
+the right fact in different words. The fixture holds one fact
+(`The production database is backed up nightly at midnight.`) and one decoy of
+the same housekeeping kind
+(`The production application cache is refreshed every Tuesday at noon.`). Five
+queries:
+
+| Label | Query | Assertion |
+|-------|-------|-----------|
+| `en-direct` | `production database backup schedule` | the fact ranks before the decoy |
+| `en-paraphrase` | `when does the nightly database backup run` | the fact ranks before the decoy |
+| `ru-direct` | `расписание резервного копирования базы данных` | none |
+| `ru-paraphrase` | `когда создаётся ночная резервная копия базы данных` | none |
+| `unrelated-control` | `sunrise tide chart for the harbour` | none (`relevant: []`) |
+
+The scenario joins a run only in `--real` mode: `eval/index.ts` appends
+`REAL_ONLY_SCENARIOS` to the scenario list when `mode === 'real'`, so the
+deterministic path never runs it and no recorded `deterministic` baseline carries
+it. That is also why the deterministic mode would measure nothing here — the
+feature-hashing embedder (`eval/embedding.ts`) matches shared tokens, and the
+Russian queries share none with the English fact.
+
+**Why only the English queries assert.** `eval/isolation.test.ts` runs the CLI in
+`--real` mode with the embedder client pointed at
+`eval/__fixtures__/stub-embedder-384.ts`, a stub that answers with the same
+feature-hashing embedder, so that test can exercise the real path offline. It
+cannot retrieve across languages, so a Russian ordering assertion would fail that
+test instead of measuring anything. The two `ru-*` queries therefore carry
+`relevant` — they count toward the scored recall — but no `rankBefore`; the two
+English ones hard-assert the ordering, which they still hold there through the
+BM25 leg.
+
+**Reading the rows.** The scenario gets one row in the main (ungated) table and
+one in the report-only gated table. `measureOnly` keeps it out of `OVERALL`, out
+of every category aggregate and out of `eval/thresholds.json`, while its
+assertions still gate the run like any other scenario. Its five labelled queries
+also fill five rows of the `Probe arms (per-query)` table (with `poolTopK` shown
+as `-`), which prints the ungated pass only.
+
+One `bun run eval --real` run of the probe (the tree at dev `e13d9150` with the
+probe applied, real `Xenova/multilingual-e5-small` q8 model) scored scenario
+recall **0.800** ungated and **0.400** gated:
+
+- ungated, all four labelled queries retrieve the fact, and the control's
+  `relevant` is `[]` so it scores 0 either way — recall 4/5;
+- under the gate, `en-direct` and `en-paraphrase` keep the fact through their
+  BM25 anchor, while `ru-direct` (cosine 0.7849) and `ru-paraphrase` (0.8213) are
+  cosine-only and sit below the 0.84 threshold — recall 2/5;
+- the control returns nothing under the gate, which is its intended answer, so
+  its zero recall is unchanged.
+
+The difference between the passes is the gate's cross-language cost, not a
+ranking failure: the ungated pass shows the fact at rank 1, and only the
+threshold removes it.
+
+**In the JSON report.** Both passes list the scenario under `scenarios`; the
+nested `gated` object repeats it with the dropped rows gone. Each of its five
+query rows carries `label` (the arm name), `relevant`, `hits` (`id`,
+`lowConfidence`, `similarity`, `matchSource`) and `metrics` (`recall`,
+`precision`, `mrr`, `hit`, `retrieved`, `checkErrors`). Read the ungated pass for
+the similarity of the hit you care about, then compare it against
+`gated.relevanceGate.minRelevance` — the calibrated value the run resolved (0.4),
+not the raw cosine (0.84). With the default floors a hit whose `matchSource` is
+`["embedding"]` and whose `similarity` is below 0.84 is exactly the kind of row
+the gated pass drops. A dropped row is absent from `hits` entirely, so the
+pass-level evidence is `gated.relevanceGate.droppedRows` rather than a per-hit
+flag.
+
 ## Dataset schema
 
 Datasets are plain TypeScript (`eval/types.ts`):
@@ -312,7 +385,10 @@ below the scenario table.
 ### Adding a scenario
 
 1. Append an `EvalScenario` to `EVAL_SCENARIOS` in `eval/datasets.ts`.
-   Include the shared `DISTRACTORS` so precision@k stays meaningful.
+   Include the shared `DISTRACTORS` so precision@k stays meaningful. A scenario
+   that only carries signal with the production embedder belongs in
+   `REAL_ONLY_SCENARIOS` instead (`eval/language-pair.ts`), which
+   `eval/index.ts` appends in `--real` mode only.
 2. Use distinctive tokens in both the thought content and the query — the
    deterministic embedder matches on shared tokens.
 3. Run `bun run eval` to see the metrics, then

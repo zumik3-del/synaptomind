@@ -417,6 +417,28 @@ config file setting and has no environment variable: it is overridden per reques
 `min_relevance` on the MCP `memory_recall` `search` action — where `0`
 disables the gate and keeps the pre-calibration fail-open result set.
 
+**Measured cost.** One absolute floor costs recall wherever the cosine is the only signal: a
+correct answer whose query shares no token with the stored fact — a paraphrase, or another
+language — has no BM25 anchor and is dropped when it sits below the floor, even at rank 1.
+Measured on the reproduction in
+[issue #298](https://github.com/zumik3-del/synaptomind/issues/298) with the real e5-small q8
+model: the Russian query `расписание резервного копирования базы` retrieves the fact
+`The production database is backed up nightly at midnight.` at rank 1 with cosine 0.7758 and
+no BM25 anchor, so it is dropped, while the unrelated control query `theatre ticket price`
+scores 0.7336 on that same thought. Most monolingual queries keep their hits, because a shared
+token gives them a BM25 anchor and an anchored row is never gated. No single absolute floor
+separates the two bands for e5-small: in a small hand-written 10-fact probe — a spot check,
+not a population estimate — the best unrelated hit reached 0.7942 and the paraphrase top hit
+0.8024, so the best wrong answer and the best right one sit within 0.01 of each other.
+
+**Escape hatch.** A caller that must answer paraphrased or cross-language queries can lower the
+bar per request with `min_relevance` (`0` disables the gate and restores the fail-open result
+set), and can read `meta.counts.filtered_out` — the service's own drop count
+(`src/mcp/tools/recall.ts`) — to tell an answer the gate shortened apart from one that matched
+nothing. The `language-pair` probe in
+[EVAL.md](./EVAL.md#language-pair-probe-298) measures the trade-off in `--real` mode (scenario
+recall 0.800 ungated, 0.400 gated on its recorded run) and feeds no threshold.
+
 ---
 
 ## Rate Limit

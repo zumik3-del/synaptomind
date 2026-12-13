@@ -4,6 +4,8 @@
 
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { EVAL_SCENARIOS } from './datasets'
+import { REAL_ONLY_SCENARIOS } from './language-pair'
 import { runEval, runEvalWithGate } from './runner'
 import {
   buildThresholdEntry,
@@ -229,7 +231,14 @@ async function main(): Promise<void> {
   // one is report-only visibility into what the production relevance gate costs.
   // `--no-gated` drops the second pass for a caller that does not read it (it is
   // half the run's embedding/search work and, in `--real`, half the model cost).
-  const runOptions = { mode: options.mode, topK: options.topK }
+  // The cross-language probe only means something with the real embedder, so it
+  // joins the run in `--real` and stays out of the deterministic path (and thus
+  // out of every recorded deterministic baseline).
+  const runOptions = {
+    mode: options.mode,
+    topK: options.topK,
+    ...(options.mode === 'real' ? { scenarios: [...EVAL_SCENARIOS, ...REAL_ONLY_SCENARIOS] } : {})
+  }
   const passes = options.gated
     ? await runEvalWithGate(runOptions)
     : { ungated: await runEval(runOptions), gated: null }
