@@ -1194,6 +1194,43 @@ underlying thoughts (virtual slots) or use `memory_reflect` (`summary` appends t
 project with `meta.scope: null` and the `no cwd — the answer spans every project` warning. Answers
 `{ items, meta }` with the frontier entries, `limit` (1–50) bounding the page.
 
+A candidate is live work — status `active` or `draft`, not a cluster, not the target of a `replaces`
+edge, not a legacy `profile-summary`-sourced row — carrying a tag named `directive`, `todo` or
+`pending`, and past its `surface_after` window. Each item has this shape
+(`src/services/frontier.service.ts`):
+
+| Item key | Description |
+|---|---|
+| `thought_id` | The thought id |
+| `content_short` | The content with every run of whitespace collapsed to one space, truncated to 120 characters plus `…` |
+| `reason` | `pending` when the thought carries the `pending` tag, `directive` otherwise (`todo` or `directive` tag) |
+| `priority` | `0.5·min(importance, 1)` + the age bonus (`0.1` up to 7 days, `0.05` up to 30, else `0`) + `0.15` only while `blocked_by` is empty, clamped to 0–1 and rounded to two decimals |
+| `blocked_by` | Ids of the direct `depends_on` prerequisites that are still live work; `[]` when the item is ready |
+
+`blocked_by` lists **every unresolved live-work prerequisite by id** — a thought that would be a
+frontier item today if its `surface_after` window were ignored: `active`/`draft`, a `directive`/
+`todo`/`pending` tag, not a cluster, not `profile-summary`-sourced, not a `replaces` target, and in
+the queried project when `cwd` is given (`src/db/frontier.ts`). A prerequisite still
+deferred by `surface_after` therefore blocks its dependent while staying **absent from `items`**:
+the id is reported, its content is withheld, and it is not woken — it surfaces on its own once the
+delay elapses. A `blocked_by` id may equally name a visible item on the same page.
+
+- Any non-empty `blocked_by` removes the `+0.15` unblocked bonus; no other score term changes.
+- Direct edges only (`source depends_on target`, no transitive closure) and `depends_on` only —
+  `develops`, `related` and `contradicts` never block (`src/db/edges.ts`).
+- Ids are sorted ascending by thought id, and the list is computed before `limit` is applied: a
+  blocker paged out of `items` keeps its id here (`src/services/frontier.service.ts`).
+- These are **not** blockers, so the item keeps the unblocked bonus: an archived prerequisite, a
+  live one whose task tag was dropped (or that never carried one), a `replaces` target, a cluster,
+  and a legacy `profile-summary` row. A `pending` prerequisite whose `surface_after` is NULL or
+  already past does block, and is itself an item today.
+- The action is read-only: it writes nothing, moves no `surface_after`, and reports no separate
+  blocked counter — the ids are the signal.
+
+The frozen contract, including the resolution table, is
+[`2026-12-13-frontier-deferred-prerequisite-contract.md`](https://forgejo.home.lan/authelia/artifacts/src/commit/294ca2e661543cb87a4e0bcd6b423af4544687bd/synaptomind/plans/2026-12-13-frontier-deferred-prerequisite-contract.md)
+(`authelia/artifacts@294ca2e661543cb87a4e0bcd6b423af4544687bd:synaptomind/plans/2026-12-13-frontier-deferred-prerequisite-contract.md`).
+
 ### `action=config` / `action=health`
 
 Both are read-only and ignore the `cwd` they accept. `config` answers the raw-text display described in

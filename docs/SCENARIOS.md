@@ -93,7 +93,14 @@ memory_status(action=frontier, cwd="/path/to/project")
     `profile-summary` sourced rows
   → priority = 0.5·importance + 0.15·unblocked + age bonus
     (age ≤ 7d: +0.1, ≤ 30d: +0.05, else 0)
-  → depends_on: blocked items lose the 0.15 unblocked bonus but still surface with lower priority and blocked_by metadata
+  → depends_on: blocked items lose the 0.15 unblocked bonus and carry
+    blocked_by — the ids of their direct prerequisites that are still live work
+  → a prerequisite still deferred by surface_after blocks by id but stays
+    absent from items: the content is withheld, the row is not woken, and it
+    surfaces on its own once the delay elapses
+  → blocked_by is sorted ascending by id; other edge types never block
+  → not blockers: archived, tag-dropped, replaced, cluster and profile-summary
+    prerequisites (the dependent keeps the 0.15 bonus)
 ```
 
 ## Scenario 7: Grouping and Cluster Maintenance
