@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { createTestDb, seedThought } from '../test/helpers'
+import { createTestDb, seedEdge, seedThought } from '../test/helpers'
 import { closeDb, getDb } from './index'
-import { findFrontierCandidates, FRONTIER_EXCLUDED_SOURCES } from './frontier'
+import { getAllActiveEdges, getDependsOnEdges } from './edges'
+import { findFrontierCandidates, findLiveWorkIds, FRONTIER_EXCLUDED_SOURCES } from './frontier'
 
 beforeEach(createTestDb)
 afterEach(closeDb)
+
+const FUTURE = '2099-01-01T00:00:00.000Z'
 
 function tagThought(id: string, tag: string): void {
   const db = getDb()
@@ -137,4 +140,79 @@ test('migrated DB has no smart_notes table', () => {
     .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='smart_notes'")
     .get() as { name: string } | null
   expect(table).toBeNull()
+})
+
+test('findLiveWorkIds includes active, draft and deferred thoughts', () => {
+  const active = seedThought({ content: 'active todo' })
+  tagThought(active, 'todo')
+  const draft = seedThought({ content: 'draft directive', status: 'draft' })
+  tagThought(draft, 'directive')
+  const deferred = seedThought({
+    content: 'deferred pending',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  expect(findLiveWorkIds(getDb()).sort()).toEqual([active, draft, deferred].sort())
+  expect(findFrontierCandidates(getDb()).map(r => r.id)).not.toContain(deferred)
+})
+
+test('findLiveWorkIds excludes archived, fact-only, cluster and profile-summary thoughts', () => {
+  const live = seedThought({ content: 'live control' })
+  tagThought(live, 'todo')
+  seedThought({
+    content: 'archived pending',
+    status: 'archived',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  seedThought({ content: 'fact only', tags: '["fact"]' })
+  seedThought({ content: 'cluster', is_cluster: 1, tags: '["todo"]' })
+  seedThought({ content: 'profile', source: 'profile-summary', tags: '["todo"]' })
+  seedThought({ content: 'untagged' })
+  expect(findLiveWorkIds(getDb())).toEqual([live])
+})
+
+test('findLiveWorkIds respects the project filter', () => {
+  const a = seedThought({ content: 'proj a', project_id: 'proj-x' })
+  tagThought(a, 'todo')
+  const b = seedThought({
+    content: 'proj b',
+    project_id: 'proj-y',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  expect(findLiveWorkIds(getDb(), 'proj-x')).toEqual([a])
+  expect(findLiveWorkIds(getDb()).sort()).toEqual([a, b].sort())
+})
+
+test('getDependsOnEdges returns only depends_on edges', () => {
+  const a = seedThought({ content: 'dependent' })
+  const b = seedThought({ content: 'prerequisite' })
+  const c = seedThought({ content: 'related thought' })
+  seedEdge(a, b, 'depends_on')
+  seedEdge(a, c, 'develops')
+  const edges = getDependsOnEdges(getDb())
+  expect(edges).toHaveLength(1)
+  expect(edges[0]!.source_id).toBe(a)
+  expect(edges[0]!.target_id).toBe(b)
+})
+
+test('getDependsOnEdges keeps a draft-dependent edge that getAllActiveEdges drops', () => {
+  const a = seedThought({ content: 'draft dependent', status: 'draft', tags: '["pending"]' })
+  const b = seedThought({ content: 'active prerequisite', tags: '["todo"]' })
+  seedEdge(a, b, 'depends_on')
+  expect(getDependsOnEdges(getDb()).map(e => [e.source_id, e.target_id])).toEqual([[a, b]])
+  expect(getAllActiveEdges(getDb())).toEqual([])
+})
+
+test('getDependsOnEdges keeps an archived-target edge that getAllActiveEdges drops', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'archived prerequisite',
+    status: 'archived',
+    tags: '["pending"]'
+  })
+  seedEdge(a, b, 'depends_on')
+  expect(getDependsOnEdges(getDb())).toHaveLength(1)
+  expect(getAllActiveEdges(getDb())).toEqual([])
 })
