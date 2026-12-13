@@ -23,7 +23,13 @@
  * output before the aggregate summary. Exit code is non-zero if any shard failed.
  */
 import { availableParallelism } from 'node:os'
-import { type Lane, REPO_ROOT, splitIntoShards, testFiles } from '../src/test/lanes'
+import {
+  type Lane,
+  parseTestSummary,
+  REPO_ROOT,
+  splitIntoShards,
+  testFiles
+} from '../src/test/lanes'
 
 interface Options {
   lane?: Lane
@@ -99,11 +105,6 @@ interface ShardResult {
   skip: number
 }
 
-function count(output: string, word: string): number {
-  const match = output.match(new RegExp(`(\\d+) ${word}\\b`))
-  return match ? Number(match[1]) : 0
-}
-
 async function runShard(
   index: number,
   files: string[],
@@ -126,15 +127,16 @@ async function runShard(
   running.delete(proc)
   const output = stdout + stderr
   const ms = performance.now() - started
+  const summary = parseTestSummary(output)
   return {
     index,
     files,
     code,
     output,
     ms,
-    pass: count(output, 'pass'),
-    fail: count(output, 'fail'),
-    skip: count(output, 'skip')
+    pass: summary.pass,
+    fail: summary.fail,
+    skip: summary.skip
   }
 }
 
