@@ -29,8 +29,8 @@ example, replace `/path/to/project` with the project's registered server-side pa
 
 ```
 Agent boots → memory_status(action=slots, cwd="/path/to/project") →
-  pending_items (due pending thoughts),
-  architecture_decisions (from primers),
+  pending_items (this project's due pending thoughts — the frontier's pending set),
+  architecture_decisions (from the store-wide primers),
   project_context (previous reflections),
   active_goals
 → understands what was decided before and what's on the queue
@@ -53,8 +53,9 @@ memory_reflect(action=reflect, pending=["write auth tests", "update docs"], wake
     with surface_after = now + 7 days
   → existing live thoughts with the same project and content are left unchanged
   → nothing surfaces for 7 days...
-  → once due, the thought appears in the frontier (reason `pending`)
-    and in the pending_items slot
+  → once due, the thought appears in the frontier (reason `pending`) and in
+    its own project's pending_items slot — a slots call scoped to another
+    project does not list it
   → it stays a draft until the agent acts on it (activate or archive)
 ```
 
