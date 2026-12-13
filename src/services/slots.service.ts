@@ -32,8 +32,15 @@ function truncate(content: string, maxChars: number): { content: string; truncat
   return { content: content.slice(0, maxChars), truncated: true }
 }
 
-function pendingItemsContent(db: Database, limit?: number, offset?: number): string {
-  const candidates = listPendingCandidates(undefined, db)
+function pendingItemsContent(
+  db: Database,
+  projectId?: string,
+  limit?: number,
+  offset?: number
+): string {
+  const candidates = listPendingCandidates(projectId, db).sort(
+    (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
+  )
   const start = Math.max(0, offset ?? 0)
   const end = limit !== undefined ? start + Math.max(0, limit) : undefined
   const page = end === undefined ? candidates.slice(start) : candidates.slice(start, end)
@@ -70,11 +77,11 @@ export function getSlots(
       const maxChars = cfg.slots.defaultMaxChars
       let content: string
       if (name === 'architecture_decisions') content = architectureDecisionsContent(d, cfg)
-      else content = pendingItemsContent(d, opts?.limit, opts?.offset)
+      else content = pendingItemsContent(d, projectId, opts?.limit, opts?.offset)
       const { content: truncatedContent, truncated } = truncate(content, maxChars)
       views.push({
         name,
-        scope: 'global',
+        scope: name === 'pending_items' && projectId ? 'project' : 'global',
         virtual: true,
         content: truncatedContent,
         truncated,
