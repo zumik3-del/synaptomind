@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite'
-import { getAllActiveEdges, getReplacedTargetIds } from '../db/edges'
-import { findFrontierCandidates, type FrontierCandidateRow } from '../db/frontier'
+import { getDependsOnEdges, getReplacedTargetIds } from '../db/edges'
+import { findFrontierCandidates, findLiveWorkIds, type FrontierCandidateRow } from '../db/frontier'
 import { getDb } from '../db'
 import { getThoughtImportance } from '../db/importance'
 import { MS_PER_DAY } from '../utils'
@@ -41,12 +41,15 @@ export function getFrontierService(
 
   for (const row of findFrontierCandidates(d, input.project_id)) candidates.set(row.id, row)
 
-  for (const id of getReplacedTargetIds(d)) candidates.delete(id)
+  const replaced = getReplacedTargetIds(d)
+  for (const id of replaced) candidates.delete(id)
+
+  const liveWork = new Set(findLiveWorkIds(d, input.project_id))
+  for (const id of replaced) liveWork.delete(id)
 
   const upstreamOf = new Map<string, string[]>()
-  for (const edge of getAllActiveEdges(d)) {
-    if (!candidates.has(edge.source_id) || !candidates.has(edge.target_id)) continue
-    if (edge.type !== 'depends_on') continue
+  for (const edge of getDependsOnEdges(d)) {
+    if (!candidates.has(edge.source_id) || !liveWork.has(edge.target_id)) continue
     upstreamOf.set(edge.source_id, [...(upstreamOf.get(edge.source_id) ?? []), edge.target_id])
   }
 
@@ -55,7 +58,7 @@ export function getFrontierService(
     const imp = getThoughtImportance(d, c.id)?.importance ?? 1
     const ageDays = Math.max(0, (Date.now() - Date.parse(c.created_at)) / MS_PER_DAY)
     const ageBonus = ageDays <= 7 ? 0.1 : ageDays <= 30 ? 0.05 : 0
-    const blockedBy = upstreamOf.get(c.id) ?? []
+    const blockedBy = [...(upstreamOf.get(c.id) ?? [])].sort((a, b) => a.localeCompare(b))
     const priority = Math.min(
       1,
       Math.max(0, 0.5 * Math.min(imp, 1) + (blockedBy.length === 0 ? 0.15 : 0) + ageBonus)
