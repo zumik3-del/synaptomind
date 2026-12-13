@@ -38,11 +38,14 @@ interface SlotsBody {
 }
 
 let client: Client
+let server: McpServer
+let serverTransport: InMemoryTransport
 
 async function setupClient(): Promise<Client> {
-  const server = new McpServer({ name: 'test', version: '0.0.0' })
+  server = new McpServer({ name: 'test', version: '0.0.0' })
   registerMemoryStatus(server)
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+  const [clientTransport, linkedServerTransport] = InMemoryTransport.createLinkedPair()
+  serverTransport = linkedServerTransport
   await server.connect(serverTransport)
   const c = new Client({ name: 'test-client', version: '0.0.0' })
   await c.connect(clientTransport)
@@ -93,7 +96,12 @@ beforeEach(async () => {
   })
 })
 
-afterEach(closeDb)
+afterEach(async () => {
+  await client?.close()
+  await serverTransport?.close()
+  await server?.close()
+  closeDb()
+})
 
 test('memory_status action=slots with a registered cwd scopes pending_items to that project', async () => {
   const body = await callSlots({ cwd: CWD_A })
