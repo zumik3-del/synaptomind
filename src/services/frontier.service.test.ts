@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { createTestDb, seedThought } from '../test/helpers'
+import { createTestDb, seedEdge, seedThought } from '../test/helpers'
 import { closeDb, getDb } from '../db'
-import { getFrontierService } from './frontier.service'
+import { getFrontierService, listPendingCandidates } from './frontier.service'
+import { getSlots } from './slots.service'
 
 beforeEach(createTestDb)
 afterEach(closeDb)
+
+const FUTURE = '2099-01-01T00:00:00.000Z'
 
 function tagThought(id: string, tag: string): void {
   const db = getDb()
@@ -205,4 +208,295 @@ test('getFrontierService includes a pending thought with NULL surface_after imme
   })
   const result = getFrontierService()
   expect(result.items.find(i => i.thought_id === id)).toBeDefined()
+})
+
+test('getFrontierService lists a deferred prerequisite in blocked_by and keeps it out of items', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'deferred prerequisite',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.thought_id).toBe(a)
+  expect(result.items[0]!.blocked_by).toEqual([b])
+  expect(result.items[0]!.content_short).not.toContain('deferred prerequisite')
+})
+
+test('getFrontierService withholds the unblocked bonus from a dependent blocked by a deferred prerequisite', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'deferred prerequisite',
+    tags: '["todo"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.priority).toBe(0.6)
+})
+
+test('getFrontierService blocks on a visible prerequisite and lists it as an item', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({ content: 'visible prerequisite', tags: '["pending"]' })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items.map(i => i.thought_id).sort()).toEqual([a, b].sort())
+  const itemA = result.items.find(i => i.thought_id === a)
+  const itemB = result.items.find(i => i.thought_id === b)
+  expect(itemA).toBeDefined()
+  expect(itemB).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+  expect(itemA!.priority).toBe(0.6)
+  expect(itemB!.blocked_by).toEqual([])
+  expect(itemB!.reason).toBe('pending')
+  expect(itemB!.priority).toBe(0.75)
+})
+
+test('getFrontierService ignores an archived prerequisite', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const deferred = seedThought({
+    content: 'archived pending later',
+    status: 'archived',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  const immediate = seedThought({
+    content: 'archived pending now',
+    status: 'archived',
+    tags: '["pending"]'
+  })
+  seedEdge(a, deferred, 'depends_on')
+  seedEdge(a, immediate, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.blocked_by).toEqual([])
+  expect(result.items[0]!.priority).toBe(0.75)
+})
+
+test('getFrontierService ignores a prerequisite whose task tag was dropped', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({ content: 'tag dropped', tags: '["fact"]' })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.blocked_by).toEqual([])
+  expect(result.items[0]!.priority).toBe(0.75)
+})
+
+test('getFrontierService ignores a prerequisite that never carried a task tag', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({ content: 'plain thought' })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.blocked_by).toEqual([])
+  expect(result.items[0]!.priority).toBe(0.75)
+})
+
+test('getFrontierService ignores a replaced visible prerequisite', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const c = seedThought({ content: 'superseded prerequisite', tags: '["todo"]' })
+  const d = seedThought({ content: 'replacement', tags: '["todo"]' })
+  seedEdge(a, c, 'depends_on')
+  seedEdge(d, c, 'replaces')
+  const result = getFrontierService()
+  expect(result.items.find(i => i.thought_id === c)).toBeUndefined()
+  const itemA = result.items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([])
+  expect(itemA!.priority).toBe(0.75)
+})
+
+test('getFrontierService ignores a replaced deferred prerequisite but keeps a deferred one', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'deferred prerequisite',
+    tags: '["todo"]',
+    surface_after: FUTURE
+  })
+  const c = seedThought({ content: 'superseded deferred', tags: '["todo"]', surface_after: FUTURE })
+  const d = seedThought({ content: 'replacement', tags: '["todo"]' })
+  seedEdge(a, b, 'depends_on')
+  seedEdge(a, c, 'depends_on')
+  seedEdge(d, c, 'replaces')
+  const result = getFrontierService()
+  expect(result.items.find(i => i.thought_id === c)).toBeUndefined()
+  const itemA = result.items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+  expect(itemA!.priority).toBe(0.6)
+})
+
+test('getFrontierService counts a due pending prerequisite as a blocker and surfaces it', () => {
+  const past = new Date(Date.now() - 86_400_000).toISOString()
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'due pending prerequisite',
+    status: 'draft',
+    tags: '["pending"]',
+    surface_after: past
+  })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  const itemB = result.items.find(i => i.thought_id === b)
+  const itemA = result.items.find(i => i.thought_id === a)
+  expect(itemB).toBeDefined()
+  expect(itemA).toBeDefined()
+  expect(itemB!.reason).toBe('pending')
+  expect(itemB!.blocked_by).toEqual([])
+  expect(itemB!.priority).toBe(0.75)
+  expect(itemA!.blocked_by).toEqual([b])
+  expect(itemA!.priority).toBe(0.6)
+})
+
+test('getFrontierService counts a NULL-delay pending prerequisite as a blocker', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'null-delay pending prerequisite',
+    status: 'draft',
+    tags: '["pending"]',
+    surface_after: null
+  })
+  seedEdge(a, b, 'depends_on')
+  const itemA = getFrontierService().items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+})
+
+test('getFrontierService scopes deferred blockers to the queried project', () => {
+  const a = seedThought({ content: 'dependent', project_id: 'proj-x', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'other project prerequisite',
+    project_id: 'proj-y',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, b, 'depends_on')
+
+  const scoped = getFrontierService({ project_id: 'proj-x' })
+  expect(scoped.items).toHaveLength(1)
+  expect(scoped.items[0]!.blocked_by).toEqual([])
+  expect(scoped.items[0]!.priority).toBe(0.75)
+
+  const itemA = getFrontierService().items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+  expect(itemA!.priority).toBe(0.6)
+})
+
+test('getFrontierService blocks a draft dependent through its active prerequisite', () => {
+  const past = new Date(Date.now() - 86_400_000).toISOString()
+  const a = seedThought({
+    content: 'draft dependent',
+    status: 'draft',
+    tags: '["pending"]',
+    surface_after: past
+  })
+  const b = seedThought({ content: 'active prerequisite', tags: '["todo"]' })
+  seedEdge(a, b, 'depends_on')
+  const itemA = getFrontierService().items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+  expect(itemA!.priority).toBe(0.6)
+})
+
+test('getFrontierService blocks on a deferred draft prerequisite', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'deferred draft prerequisite',
+    status: 'draft',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, b, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items).toHaveLength(1)
+  expect(result.items[0]!.blocked_by).toEqual([b])
+  expect(result.items[0]!.priority).toBe(0.6)
+})
+
+test('getFrontierService lists mixed visible and deferred blockers', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const deferred = seedThought({
+    content: 'deferred prerequisite',
+    tags: '["todo"]',
+    surface_after: FUTURE
+  })
+  const visible = seedThought({ content: 'visible prerequisite', tags: '["todo"]' })
+  seedEdge(a, deferred, 'depends_on')
+  seedEdge(a, visible, 'depends_on')
+  const result = getFrontierService()
+  expect(result.items.find(i => i.thought_id === deferred)).toBeUndefined()
+  expect(result.items.find(i => i.thought_id === visible)).toBeDefined()
+  const itemA = result.items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by.sort()).toEqual([deferred, visible].sort())
+})
+
+test('getFrontierService keeps blocker ids when k truncates the visible prerequisites', () => {
+  const a = seedThought({ id: 'a-dependent', content: 'dependent', tags: '["todo"]' })
+  const c = seedThought({ id: 'c-prerequisite', content: 'visible prerequisite', tags: '["todo"]' })
+  const d = seedThought({
+    id: 'd-deferred',
+    content: 'deferred prerequisite',
+    tags: '["todo"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, c, 'depends_on')
+  seedEdge(c, d, 'depends_on')
+
+  const page = getFrontierService({ k: 1 })
+  expect(page.items).toHaveLength(1)
+  expect(page.items[0]!.thought_id).toBe(a)
+  expect(page.items[0]!.blocked_by).toEqual([c])
+
+  const wider = getFrontierService({ k: 2 })
+  expect(wider.items.map(i => i.thought_id)).toEqual([a, c])
+})
+
+test('getFrontierService reports direct prerequisites only', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({ content: 'direct prerequisite', tags: '["todo"]' })
+  const c = seedThought({ content: 'indirect prerequisite', tags: '["todo"]' })
+  seedEdge(a, b, 'depends_on')
+  seedEdge(b, c, 'depends_on')
+  const itemA = getFrontierService().items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual([b])
+})
+
+test('getFrontierService sorts blocked_by ascending by id', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const zulu = seedThought({ id: 'p-zulu', content: 'zulu prerequisite', tags: '["todo"]' })
+  const mike = seedThought({
+    id: 'p-mike',
+    content: 'deferred prerequisite',
+    tags: '["todo"]',
+    surface_after: FUTURE
+  })
+  const alpha = seedThought({ id: 'p-alpha', content: 'alpha prerequisite', tags: '["todo"]' })
+  seedEdge(a, zulu, 'depends_on')
+  seedEdge(a, mike, 'depends_on')
+  seedEdge(a, alpha, 'depends_on')
+  const itemA = getFrontierService().items.find(i => i.thought_id === a)
+  expect(itemA).toBeDefined()
+  expect(itemA!.blocked_by).toEqual(['p-alpha', 'p-mike', 'p-zulu'])
+})
+
+test('listPendingCandidates still excludes a deferred pending prerequisite', () => {
+  const a = seedThought({ content: 'dependent', tags: '["todo"]' })
+  const b = seedThought({
+    content: 'deferred pending prerequisite',
+    status: 'draft',
+    tags: '["pending"]',
+    surface_after: FUTURE
+  })
+  seedEdge(a, b, 'depends_on')
+  expect(listPendingCandidates().map(c => c.id)).toEqual([])
+  const slots = getSlots({ names: ['pending_items'] })
+  expect(slots).toHaveLength(1)
+  expect(slots[0]!.content).toBe('')
 })
