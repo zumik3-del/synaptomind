@@ -41,7 +41,7 @@ export const STATUS_ARGS = {
     .string()
     .optional()
     .describe(
-      'Working directory — resolves the project scope reported in meta.scope. OPTIONAL for "slots" and "frontier": omitting it leaves meta.scope null and is noted in meta.warnings (an unregistered path raises a global scope and its own warning). Without a registered scope, "slots" reads only the global slot rows and does not apply the project-scoped overrides, and "frontier" answers across every project. ACCEPTED AND IGNORED for "config", "health".'
+      'Working directory — resolves the project scope reported in meta.scope. OPTIONAL for "slots" and "frontier": omitting it leaves meta.scope null and is noted in meta.warnings (an unregistered path raises a global scope and its own warning). Without a registered scope, "slots" reads only the global slot rows, does not apply the project-scoped overrides and lets pending_items span every project, while "frontier" answers across every project. ACCEPTED AND IGNORED for "config", "health".'
     ),
   severity: severitySchema
     .optional()

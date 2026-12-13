@@ -29,7 +29,7 @@ meta: action, scope, counts, degraded, warnings, plus reason (no_match, id_not_f
 A failure is not an envelope: isError: true with {error: {message, statusCode?, retryable?}} and the same message in content[].text — the shape of every action-layer refusal, retryable true only for 503.
 
 ## Working directory (cwd)
-cwd is optional everywhere; it scopes memory_recall search/list/context, memory_status slots/frontier, memory_reflect reflect and memory_crystallize graph/cluster. A reader with no resolved project answers across every project (scope null plus a warning, global: true for an unknown path); slots also warns that the project-scoped overrides went unapplied. A write never widens or warns: a create lands in the project the path names, else the default project; an id-addressed write keeps its row's project; an unknown path leaves only {project: null, global: true}. reflect is a write here.
+cwd is optional everywhere; it scopes memory_recall search/list/context, memory_status slots/frontier, memory_reflect reflect and memory_crystallize graph/cluster. A reader with no resolved project answers across every project (scope null plus a warning, global: true for an unknown path); slots also warns that the project-scoped overrides went unapplied and reads every project's pending items. A write never widens or warns: a create lands in the project the path names, else the default project; an id-addressed write keeps its row's project; an unknown path leaves only {project: null, global: true}. reflect is a write here.
 
 ## Destructive operations (preview by default)
 memory_store unlink/retype/unlink_batch, memory_supersede archive/archive_batch/merge, memory_projects delete, memory_primers delete, memory_crystallize auto_cluster and memory_retention delete/compact preview first; confirm:true executes and revalidates state, so a preview can go stale. meta.preview carries {token, destructive: true, consequence?, instruction?} with a ~5 min TTL, and confirm:true must send it back as preview_token.
@@ -66,7 +66,7 @@ memory_status action=health reports findings by severity (read-only; repair is P
 contradiction_in_cluster remediation: unlink the contradicts edge, retype it to supports/related, or archive the cluster thought — dry-run then confirm=true.
 
 ## Session reflection
-reflect writes: decisions create active thoughts tagged decision + reflect, pending create draft ones tagged pending + reflect, surfaced after wake_days (default 7). summary appends to project_context, and goals_add/goals_remove edit goals by case-insensitive substring (goals_delta is retired). slots: only project_context/active_goals are stored rows; pending_items derives from thoughts tagged pending, architecture_decisions from primers, so editing them means editing a thought.`
+reflect writes: decisions create active thoughts tagged decision + reflect, pending create draft ones tagged pending + reflect, surfaced after wake_days (default 7). summary appends to project_context, and goals_add/goals_remove edit goals by case-insensitive substring (goals_delta is retired). slots: only project_context/active_goals are stored rows; pending_items derives from the project's due pending thoughts — the same set the frontier surfaces — and architecture_decisions from the store-wide primers, so editing them means editing a thought.`
 }
 
 export function registerMemoryGuide(server: McpServer, cfg: Config = config) {
