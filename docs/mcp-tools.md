@@ -295,7 +295,8 @@ A read that omits `cwd` succeeds and declares the widened answer in
 
 `memory_status action=slots` adds a second warning whenever no project resolved — `cwd` omitted,
 blank or naming no project — because only the global slot rows are read and the project-scoped
-overrides stay unapplied (`src/mcp/tools/status/slots.ts`).
+overrides stay unapplied and `pending_items` spans every project
+(`src/mcp/tools/status/slots.ts`).
 
 A write action resolves `cwd` the same way but never widens, so it raises no scope warning in any
 shape. A write that creates a row lands in the project the path names, or in the default project when
@@ -1096,9 +1097,9 @@ thoughts, and answers `{ item: <counts>, meta }`.
   (Jaccard ≥ 0.6 on normalised text), as are exact live-content duplicates of any tag.
 - `pending` creates **draft** thoughts tagged `pending` + `reflect`, with
   `surface_after = now + wake_days` (default 7, range 1–365). A pending thought is invisible
-  to the frontier until that time, then surfaces with reason `pending` and in the
-  `pending_items` slot. An existing live thought with the same content in the project is
-  left unchanged and is not counted as newly created.
+  to the frontier until that time, then surfaces with reason `pending` in the frontier and in the
+  `pending_items` slot of its own project. An existing live thought with the same content in the
+  project is left unchanged and is not counted as newly created.
 
 ```json
 {
@@ -1181,12 +1182,24 @@ one and with a path no project owns, but never with a registered path
 (`src/mcp/tools/status/slots.ts`; the read is
 `src/services/slots.service.ts`). Answers `{ items, meta }` with one item per slot
 (`{ name, scope, virtual, content, truncated, max_chars, updated_at }`). Slots are **read-only**
-through this tool: it never writes. `pending_items` is derived from thoughts tagged `pending` (the
-same set the frontier surfaces); `architecture_decisions` from primers (most-hit first);
-`project_context` and `active_goals` are stored rows. To change slot content, update or archive the
-underlying thoughts (virtual slots) or use `memory_reflect` (`summary` appends to
-`project_context`; `goals_add` and `goals_remove` edit `active_goals`). Paging applies to
-`pending_items` via `slots_limit`/`offset`.
+through this tool: it never writes. Each item's `scope` names the scope its content came from: the
+resolved project's stored row, or the global row when that project has none (`project_context`,
+`active_goals`); the resolved project for `pending_items`; the whole store for
+`architecture_decisions`. `virtual: true` marks a derived slot — it says nothing about scope.
+
+`pending_items` is the frontier's pending set for the same scope: live work — `active` or `draft`,
+not a cluster, not `profile-summary`-sourced, carrying a `directive`/`todo`/`pending` tag, past its
+`surface_after` window and not the target of a `replaces` edge — restricted to the `pending` tag,
+and to `project_id = meta.scope.project` once `cwd` resolves a project
+(`src/services/frontier.service.ts`, `src/db/frontier.ts`). Scoping is strict: an `is_global = 1`
+pending thought is scoped by its own `project_id`, exactly as on the frontier, so recall's
+`project_id = ? OR is_global = 1` filter deliberately does not apply here.
+`architecture_decisions` reads the store-wide `primers` table (most-hit first): a primer carries no
+project, so this slot stays `scope: "global"` under a resolved `cwd`. To change either slot, update
+or archive the underlying thought; `project_context` and `active_goals` are the stored slots,
+written by `memory_reflect` (`summary` appends to `project_context`; `goals_add` and `goals_remove`
+edit `active_goals`). Paging applies to `pending_items` via `slots_limit`/`offset`, over the scoped
+set in creation order (`created_at`, then id) and before the `slots.defaultMaxChars` truncation.
 
 ### `action=frontier`
 
@@ -1293,7 +1306,8 @@ see [API.md](API.md)):
    `reflect` (plus the older optional readers `memory_recall context`,
    `memory_crystallize graph`/`cluster`) answer across every project when
    `cwd` is absent, with `meta.scope: null` and a `no cwd — the answer spans every project`
-   warning; `memory_status action=slots` adds that only the global slot rows were read. An
+   warning; `memory_status action=slots` adds that only the global slot rows were read and that its
+   `pending_items` spans every project. An
    unknown-but-present `cwd` keeps answering globally, with its own warning.
    `memory_reflect action=reflect` is a write: without `cwd` its `decisions`/`pending` thoughts go
    to the default project and its `summary`/`goals` to the global slots, with no warning.
