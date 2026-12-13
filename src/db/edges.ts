@@ -127,6 +127,10 @@ export function getAllActiveEdges(db: Database): Edge[] {
     .all() as Edge[]
 }
 
+export function getDependsOnEdges(db: Database): Edge[] {
+  return db.prepare(`SELECT * FROM edges WHERE type = 'depends_on'`).all() as Edge[]
+}
+
 export function findEdge(db: Database, id: string): Edge {
   return db.prepare('SELECT * FROM edges WHERE id = ?').get(id) as Edge
 }
