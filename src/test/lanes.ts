@@ -103,6 +103,24 @@ export function weightOf(file: string): number {
   return WEIGHTS[file] ?? 1
 }
 
+export type SummaryWord = 'pass' | 'fail' | 'skip'
+
+export type TestSummary = Record<SummaryWord, number>
+
+/**
+ * Reads bun's summary block — whole lines of `N pass|skip|fail` — keeping the
+ * last match per word; the block is the tail of the output, so a test whose
+ * title or console output merely mentions a count cannot be mistaken for it.
+ */
+export function parseTestSummary(output: string): TestSummary {
+  const summary: TestSummary = { pass: 0, fail: 0, skip: 0 }
+  for (const line of output.split('\n')) {
+    const match = /^(\d+) (pass|fail|skip)$/.exec(line.trim())
+    if (match) summary[match[2] as SummaryWord] = Number(match[1])
+  }
+  return summary
+}
+
 /**
  * Greedy longest-processing-time split: heaviest file first, each into the
  * currently lightest shard. Keeps the big files apart, which is all the balance

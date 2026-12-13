@@ -4,6 +4,7 @@ import {
   allTestFiles,
   INTEGRATION_TESTS,
   laneOf,
+  parseTestSummary,
   REPO_ROOT,
   splitIntoShards,
   testFiles,
@@ -73,5 +74,53 @@ describe('test lanes', () => {
 
     expect(placement.every(index => index >= 0)).toBe(true)
     expect(placement[0]).not.toBe(placement[1])
+  })
+})
+
+/** The recorded #297 title: it embeds "2178 fail" in a `(pass)` line. */
+const FAIL_COUNT_TITLE =
+  '(pass) threshold 0 disables the gate (the pre-#2178 fail-open set) [1.2ms]'
+
+describe('parseTestSummary', () => {
+  test('a passing title that mentions a fail count does not reach the summary (#297)', () => {
+    const output = [FAIL_COUNT_TITLE, ' 2457 pass', ' 1 skip', ' 0 fail'].join('\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 2457, fail: 0, skip: 1 })
+  })
+
+  test('a real failing summary is still counted', () => {
+    const output = ['(fail) broken test [0.3ms]', ' 0 pass', ' 1 fail'].join('\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 0, fail: 1, skip: 0 })
+  })
+
+  test("an earlier summary-like line printed by a test loses to bun's summary block", () => {
+    const output = [
+      '(pass) prints a count [0.1ms]',
+      '3 pass',
+      'Ran 2458 tests across 30 files. [2.4s]',
+      ' 2457 pass',
+      ' 0 fail'
+    ].join('\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 2457, fail: 0, skip: 0 })
+  })
+
+  test('indented summary lines are accepted and the skip count is honoured', () => {
+    const output = ['\t12 pass', '   3 skip', '\t0 fail'].join('\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 12, fail: 0, skip: 3 })
+  })
+
+  test('CRLF-terminated summary lines parse like LF ones', () => {
+    const output = [FAIL_COUNT_TITLE, ' 11 pass', ' 2 skip', ' 3 fail'].join('\r\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 11, fail: 3, skip: 2 })
+  })
+
+  test('a shard that printed no summary block parses to zeros', () => {
+    const output = ['(fail) bailed out [0.2ms]', 'error: Test failed'].join('\n')
+
+    expect(parseTestSummary(output)).toEqual({ pass: 0, fail: 0, skip: 0 })
   })
 })
