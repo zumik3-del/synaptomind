@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.27.0
+
+> December 14, 2026
+
+- [`7b746610`](https://github.com/zumik3-del/synaptomind/commit/7b7466105286cf774f62e5a8d6ec6c6b57efec5d): chore(deps): update ghcr.io/renovatebot/renovate docker tag to v45.35.2
+- [`7635f53f`](https://github.com/zumik3-del/synaptomind/commit/7635f53f2988c844268314fcee5a54039ceef746): test: cover the #300 created_at tie-break and split the slots scope tests
+- [`0bcfb828`](https://github.com/zumik3-del/synaptomind/commit/0bcfb828b960e5b0af77c894fb55271cca35b3db): test: cover the #300 scoped slots pending_items contract
+- [`a95c2848`](https://github.com/zumik3-del/synaptomind/commit/a95c284850a25b94f4cb7dda767ece1215963c1d): docs: document the #300 per-slot scope contract for memory_status slots
+- [`a4b2e01d`](https://github.com/zumik3-del/synaptomind/commit/a4b2e01de4410bd0eafebfa9d35c830e9dd66e05): fix(mcp): scope slots pending_items to the resolved project (#300)
+- [`608ec896`](https://github.com/zumik3-del/synaptomind/commit/608ec896352056286ae2cc9f85548ec0827bc12c): docs: document the #299 frontier blocked_by contract
+- [`faa1c7bb`](https://github.com/zumik3-del/synaptomind/commit/faa1c7bb57e23c7caa7644d1101896878e840bdf): test: cover the #299 deferred-prerequisite frontier contract
+- [`89151c7e`](https://github.com/zumik3-del/synaptomind/commit/89151c7e31e8e72582e9f54256bc3a54c886fc39): fix(frontier): a deferred live-work prerequisite still blocks its dependent (#299)
+- [`77d4b7a5`](https://github.com/zumik3-del/synaptomind/commit/77d4b7a5005687ea4f38b8332eeed076d643861f): docs: record the relevance gate's cross-language cost and the #298 probe
+- [`3ee04c7a`](https://github.com/zumik3-del/synaptomind/commit/3ee04c7a0e5a36fb64ba98a0fac9a6f8edf3fa06): test: pin the #298 language-pair eval probe and its real-mode-only wiring
+- [`384302c5`](https://github.com/zumik3-del/synaptomind/commit/384302c5f1c30ddc126c633e1fbc571e9fb07f0b): feat(eval): add a cross-language/paraphrase recall probe to the real eval (#298)
+- [`aa5c10ef`](https://github.com/zumik3-del/synaptomind/commit/aa5c10efc94dc60e18618c47598a76a243011e08): test: pin the #297 parallel-runner summary parser
+- [`38619585`](https://github.com/zumik3-del/synaptomind/commit/38619585e844a874090f1d12e87bf408457014a1): fix(test): count parallel-runner failures from complete summary lines
+- [`4a6f45cb`](https://github.com/zumik3-del/synaptomind/commit/4a6f45cbd45916592dca53c3470c9dc805105b5e): chore(deps): update dependency aquasecurity/trivy to v0.77.0
+- [`53cfe0c1`](https://github.com/zumik3-del/synaptomind/commit/53cfe0c16293d61df3804702d4e8d815419681a8): chore(deps): update github/codeql-action digest to 8195958
+- [`d4f2140e`](https://github.com/zumik3-del/synaptomind/commit/d4f2140e475097e9bdbddd27dc1fa165f5bf4890): chore(deps): update renovatebot/github-action action to v48
+- [`81e8a78b`](https://github.com/zumik3-del/synaptomind/commit/81e8a78bf87f5bfffa5de72d5603dd3731c05f12): chore(deps): update ghcr.io/renovatebot/renovate docker tag to v45
+- [`e4eb8251`](https://github.com/zumik3-del/synaptomind/commit/e4eb82512812ee46b0ce71156c249ef49ae348db): chore(deps): update dependency sharp to v0.35.6
+- [`267160b9`](https://github.com/zumik3-del/synaptomind/commit/267160b99ad523d4c903b692e3171df0ab2dbb62): chore(deps): lock file maintenance
+- [`9eca880a`](https://github.com/zumik3-del/synaptomind/commit/9eca880ab64087052f9ebc534225e56abea9a33a): chore(deps): update ghcr.io/renovatebot/renovate docker tag to v44.264.1
+- [`c07d29b7`](https://github.com/zumik3-del/synaptomind/commit/c07d29b74d61191296075b87e18eecacb94c0bf0): docs(mcp): sharpen the memory_projects description
+- [`643a5edd`](https://github.com/zumik3-del/synaptomind/commit/643a5eddc6e06069e9989d5e579fa07dea37ed17): test(mcp): name the projects tool in the remaining test labels
+- [`4394ee78`](https://github.com/zumik3-del/synaptomind/commit/4394ee789f0d54fe4918d8e9033fc8d550915ecf): fix(smoke): pass the environment to the stdio child
+- [`c5a59a0f`](https://github.com/zumik3-del/synaptomind/commit/c5a59a0ffb45b02e59b59d66d2d0f613ea3030ec): fix(smoke): register the project through action=list
+- [`5ef407d5`](https://github.com/zumik3-del/synaptomind/commit/5ef407d52bdbb5967d896695301e0cb9c343b432): test(mcp): pin the renamed tool surface and reject the retired names
+- [`b4b59e38`](https://github.com/zumik3-del/synaptomind/commit/b4b59e387ecd7bb3530589b6b8610b4175b62105): refactor!(mcp): rename two tools onto the memory_* scheme
+- [`7e46ed33`](https://github.com/zumik3-del/synaptomind/commit/7e46ed33ed7ee88a8c50d92d0269cce891f96e9d): docs: align documentation with the code and drop stale line citations
+- [`caa775fb`](https://github.com/zumik3-del/synaptomind/commit/caa775fb8bcc9a24e3bd98ca7e5ed0236450e81c): fix(mcp): clear the description trim nits
+- [`a29e2f06`](https://github.com/zumik3-del/synaptomind/commit/a29e2f0695a16f046ea094be65771ca5331120e5): docs(mcp): trim the advertised tool descriptions
+- [`c6f4719b`](https://github.com/zumik3-del/synaptomind/commit/c6f4719b2bfc8290dfa2e1f2f232000551a8986d): refactor(mcp): rename the page limit schema
+- [`d03c6b09`](https://github.com/zumik3-del/synaptomind/commit/d03c6b098c98c46c7fb494da756060a4d0bba650): docs(mcp): repoint plugin guidance and document the protect limitation
+- [`1762bb5e`](https://github.com/zumik3-del/synaptomind/commit/1762bb5e64a4c676844023e7451e51d1f8e4669e): fix(mcp): correct the include_url_links action count
+- [`36e08beb`](https://github.com/zumik3-del/synaptomind/commit/36e08beb2e03a1728ec9085000f2d963eb758b82): docs(mcp): document the removed actions and their replacements
+- [`0a295005`](https://github.com/zumik3-del/synaptomind/commit/0a295005996568368185accb3ba95a8dcf55d0c9): test(mcp): pin the removed action surface and its replacement paths
+- [`3b6a9855`](https://github.com/zumik3-del/synaptomind/commit/3b6a98555bd2f015d7c0cc3635745427d9632257): refactor(mcp)!: drop duplicated actions timeline, clusters, resolve and protect
+
 ## v0.26.6
 
 > November 25, 2026
