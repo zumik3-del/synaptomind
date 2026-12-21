@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { closeDb, getDb, initDb } from '../src/db'
+import { EMBEDDER_BATCH_WORKER_ENV } from '../src/embedder/spawn-scope'
 import { EVAL_SCENARIOS } from './datasets'
 import { averageMetrics, computeQueryMetrics } from './metrics'
 import { seedScenario } from './seed'
@@ -144,7 +145,6 @@ export async function runEval(options: RunOptions = {}): Promise<RunResult> {
   const scenarios = options.scenarios ?? EVAL_SCENARIOS
   const gate = options.gate ?? 'off'
   const dir = mkdtempSync(join(tmpdir(), 'synaptomind-eval-'))
-  const embed = mode === 'real' ? await realEmbedder() : deterministicEmbedder()
   const results: ScenarioRun[] = []
   const gateStats: GateStats = {
     minRelevance: gate === 'default' ? await resolveDefaultMinRelevance() : HARNESS_MIN_RELEVANCE,
@@ -152,8 +152,13 @@ export async function runEval(options: RunOptions = {}): Promise<RunResult> {
     droppedRows: 0,
     queriesWithDrops: 0
   }
+  const real = mode === 'real'
+  const previousBatchWorker = real ? process.env[EMBEDDER_BATCH_WORKER_ENV] : undefined
 
   try {
+    // Eval is on-demand only: disable the child's queue worker before spawn (#301).
+    if (real) process.env[EMBEDDER_BATCH_WORKER_ENV] = 'false'
+    const embed = real ? await realEmbedder() : deterministicEmbedder()
     for (const scenario of scenarios) {
       const safeName = scenario.name.replace(/[^a-zA-Z0-9-]/g, '_')
       closeDb()
@@ -212,6 +217,10 @@ export async function runEval(options: RunOptions = {}): Promise<RunResult> {
       results.push(summariseScenario(scenario, queries))
     }
   } finally {
+    if (real) {
+      if (previousBatchWorker === undefined) delete process.env[EMBEDDER_BATCH_WORKER_ENV]
+      else process.env[EMBEDDER_BATCH_WORKER_ENV] = previousBatchWorker
+    }
     closeDb()
     rmSync(dir, { recursive: true, force: true })
   }
