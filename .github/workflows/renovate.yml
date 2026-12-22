@@ -41,10 +41,10 @@ jobs:
       # CLI pinned to the validated release; the regex manager in renovate.json tracks it.
       - name: "Renovate: self-hosted run"
         if: env.RENOVATE_TOKEN != '' && env.GITHUB_COM_TOKEN != ''
-        uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+        uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-          renovate-version: "45.35.2"
+          renovate-version: "45.48.0"
         env:
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
