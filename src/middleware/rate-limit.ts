@@ -1,5 +1,5 @@
 import type { Context, Next } from 'hono'
-import { getConnInfo } from 'hono/bun'
+import { getConnInfo } from '@hono/bun'
 import { config } from '../config'
 
 interface RateLimitEntry {

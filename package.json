@@ -35,10 +35,11 @@
     "prepare": "[ -d .git ] && husky || true"
   },
   "dependencies": {
+    "@hono/bun": "^1.0.2",
     "@huggingface/transformers": "^4.2.0",
-    "hono": "^4.13.20",
-    "zod": "^4.6.7",
-    "@modelcontextprotocol/server": "^2.4.0"
+    "@modelcontextprotocol/server": "^2.4.0",
+    "hono": "^5.0.0",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "adm-zip": "0.6.1",
