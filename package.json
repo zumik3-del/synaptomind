@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
-    "hono": "^4.13.20",
+    "hono": "^5.0.0",
     "zod": "^4.6.7",
     "@modelcontextprotocol/server": "^2.4.0"
   },
