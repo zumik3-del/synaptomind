@@ -48,6 +48,7 @@ export const INTEGRATION_TESTS: readonly string[] = [
   'src/mcp/http-transport.parity.test.ts',
   'src/mcp/http-transport.stop-bound.test.ts',
   'src/mcp/http-transport.test.ts',
+  'src/mcp/skills-http.test.ts',
   'src/mcp/stdio-runtime.test.ts',
   REMOVED_SUBSYSTEM_GUARD,
   'src/shutdown-closeDb.test.ts',
