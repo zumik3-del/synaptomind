@@ -1,10 +1,62 @@
 # Codex Plugin
 
-SynaptoMind ships a routing skill that makes it discoverable in Codex's skill catalog. Without it, Codex may not know SynaptoMind exists until after a tool call — a bootstrap problem because Codex does not reliably expose MCP server instructions as initial agent guidance ([openai/codex#29097](https://github.com/openai/codex/issues/29097)).
+SynaptoMind ships a routing skill that makes it discoverable in a host's skill catalog. Without it,
+Codex may not know SynaptoMind exists until after a tool call — a bootstrap problem because Codex
+does not reliably expose MCP server instructions as initial agent guidance
+([openai/codex#29097](https://github.com/openai/codex/issues/29097)).
+
+The same routing skill (`name: synaptomind`) has two distribution paths:
+
+| Path | For | How it is enabled |
+|------|-----|-------------------|
+| Local Codex plugin (`plugins/synaptomind/`) | Codex | `codex plugin add ./plugins/synaptomind` |
+| Remote MCP skill (SEP-2640) | Hosts that support MCP skills: OpenCode, Claude Code, VS Code/Copilot (see issue #318) | Set `mcp.skillsEnabled` on the SynaptoMind server |
+
+Pick one path per host. Do **not** install the local plugin and enable the remote skill for the
+same host: both publish the same skill name and description, so the host can list the skill twice
+and activate it twice.
+
+## Remote MCP skill (SEP-2640)
+
+When `mcp.skillsEnabled` is `true` (`SYNAPTOMIND_MCP_SKILLS_ENABLED=true`; default `false`), the
+SynaptoMind MCP server serves the bundled static skill at
+`src/mcp/skills/synaptomind/SKILL.md` through the MCP Skills extension. The server advertises the
+`io.modelcontextprotocol/skills` capability and answers `skills/list`, `skills/get`, and `skill://`
+resource reads on both transports: stdio and HTTP `/mcp` (2025-era sessions and 2026-07-28
+per-request servers). A supporting host can discover the skill without installing a local plugin.
+The remote copy and the local plugin's `SKILL.md` are identical.
+
+Host support lives outside this repository and changes over time. At the time of the pilot
+([issue #318](https://github.com/zumik3-del/synaptomind/issues/318)), OpenCode, Claude Code, and
+VS Code/Copilot are the hosts tracked as supporting remote MCP skills; check that issue or the
+host's MCP skills documentation for current versions, consent/approval settings, and invocation
+behavior. Codex/ChatGPT is not in that supporting set at the time of the pilot, so the local Codex
+plugin below is still required for Codex; enabling this flag does not change that.
+
+### Enable
+
+Set the flag in `config.json`:
+
+```json
+"mcp": {
+  "skillsEnabled": true
+}
+```
+
+or use the environment variable:
+
+```bash
+export SYNAPTOMIND_MCP_SKILLS_ENABLED=true
+```
+
+Restart SynaptoMind and reconnect the MCP client/session in the host. **Rollback:** set
+`mcp.skillsEnabled` to `false` (or unset `SYNAPTOMIND_MCP_SKILLS_ENABLED`), restart, and reconnect.
+The skill disappears from the catalog with no data changes. The flag row, validation, and startup
+failure behavior are in the [config reference](CONFIG.md#opt-in-mcp-skills-sep-2640).
 
 ## What it does
 
-The plugin contains a single routing skill. It does **not**:
+The local Codex plugin contains a single routing skill. It does **not**:
 
 - Start a second MCP server
 - Configure an alternative database

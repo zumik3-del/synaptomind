@@ -78,12 +78,40 @@ closed set, and an unknown value **aborts startup** instead of falling back — 
 | `mcp.httpPort` | `SYNAPTOMIND_MCP_HTTP_PORT` | `3006` | MCP HTTP transport port |
 | `mcp.instructionsFile` | `SYNAPTOMIND_MCP_INSTRUCTIONS_FILE` | `""` | Path to custom MCP instructions file (markdown). Falls back to built-in instructions |
 | `mcp.stdioStandalone` | `SYNAPTOMIND_MCP_STDIO_STANDALONE` | `false` | When `true`, a `--stdio` process also starts the embedder child at boot and owns the background jobs. By default, only the shared HTTP server owns the scheduled jobs: stdio starts no child and arms no timer, and its embedding requests run in an on-demand local child that loads the model **in that session** and follows `embedder.idleTimeoutMs`/`embedder.precache` — with `precache=true` one model stays resident per MCP client. See [Stdio ownership](#stdio-ownership) |
+| `mcp.skillsEnabled` | `SYNAPTOMIND_MCP_SKILLS_ENABLED` | `false` | Opt-in MCP Skills extension (SEP-2640): serve the bundled static `synaptomind` skill to supporting hosts over stdio and HTTP `/mcp`. See [Opt-in MCP skills (SEP-2640)](#opt-in-mcp-skills-sep-2640) |
 | `mcp.corsOrigins` | `SYNAPTOMIND_MCP_CORS_ORIGINS` | `[]` | Comma-separated allowed CORS origins for the MCP HTTP transport. Empty = no CORS headers |
 | `mcp.maxSessions` | `SYNAPTOMIND_MCP_MAX_SESSIONS` | `100` | Max concurrent **legacy** sessions per user (one user exhausting it cannot lock out the others). Legacy (2025-era) transport only: the 2026-07-28 era serves every request with a fresh instance and issues no `mcp-session-id`, so there is no session to cap |
 | `mcp.sessionTtlMs` | `SYNAPTOMIND_MCP_SESSION_TTL_MS` | `3600000` | Idle timeout of a **legacy** session in ms (1h). Legacy-only: the 2026-07-28 era keeps no session between requests, so nothing idles |
 | `mcp.keepAliveMs` | `SYNAPTOMIND_MCP_KEEPALIVE_MS` | `10000` | SSE keep-alive interval in ms, on both eras |
 | `mcp.maxEventsPerSession` | `SYNAPTOMIND_MCP_MAX_EVENTS_PER_SESSION` | `1000` | Max events buffered per **legacy** session for `Last-Event-ID` replay. The 2026-07-28 era has no event store, so no replay to buffer |
 | `mcp.maxSubscriptions` | `SYNAPTOMIND_MCP_MAX_SUBSCRIPTIONS` | `128` | Max concurrent `subscriptions/listen` streams on the 2026-07-28 era, process-wide (not per user). The stream past the cap is refused in-band with `-32603 "Subscription limit reached"` |
+
+### Opt-in MCP skills (SEP-2640)
+
+`mcp.skillsEnabled` (env `SYNAPTOMIND_MCP_SKILLS_ENABLED`) is off by default. When `true`, the
+server loads the bundled static
+[`src/mcp/skills/synaptomind/SKILL.md`](../src/mcp/skills/synaptomind/SKILL.md)
+before starting and attaches the MCP Skills extension (`io.modelcontextprotocol/skills`) to every
+MCP server it creates: stdio, legacy 2025-era HTTP sessions, and 2026-07-28 per-request HTTP
+servers. A client that negotiates the extension can call `skills/list`, `skills/get`, and
+`skill://` resource reads (including `resources/directory/read`; the catalog advertises
+`directoryRead: true`). If the catalog fails to load, startup logs `failed to load skill catalog`
+and exits.
+
+Enable in `config.json`:
+
+```json
+"mcp": { "skillsEnabled": true }
+```
+
+or set `SYNAPTOMIND_MCP_SKILLS_ENABLED=true`. The boolean accepts only `true` or `false` (see
+[Validation and fallback](#validation-and-fallback)). Restart the server and reconnect the MCP
+client for the setting to take effect.
+
+**Rollback:** set `mcp.skillsEnabled` to `false` (or unset `SYNAPTOMIND_MCP_SKILLS_ENABLED`),
+restart the server, and reconnect the client. The skill disappears from the catalog; no data is
+migrated or removed. Its distribution and duplicate-activation rules are in
+[Codex Plugin](codex-plugin.md#remote-mcp-skill-sep-2640).
 
 ### HTTP transport and protocol revisions
 
@@ -672,7 +700,7 @@ The declared table lives in `src/config.raw-env.ts`.
   "server": { "port": 3005, "host": "127.0.0.1" },
   "mcp": {
     "httpPort": 3006, "instructionsFile": "", "stdioStandalone": false,
-    "corsOrigins": [], "maxSessions": 100, "sessionTtlMs": 3600000,
+    "skillsEnabled": false, "corsOrigins": [], "maxSessions": 100, "sessionTtlMs": 3600000,
     "keepAliveMs": 10000, "maxEventsPerSession": 1000,
     "maxSubscriptions": 128
   },
