@@ -1,3 +1,4 @@
+import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills'
 import type { McpHttpHandle } from './mcp/http-transport'
 import { VERSION } from './version'
 
@@ -94,6 +95,17 @@ try {
   process.exit(1)
 }
 
+let skillCatalog: SkillCatalog | undefined
+if (config.mcp.skillsEnabled) {
+  try {
+    const { loadSkillCatalog } = await import('./mcp/skill-catalog')
+    skillCatalog = await loadSkillCatalog()
+  } catch (err) {
+    insertLog('error', 'lifecycle', 'failed to load skill catalog', { error: String(err) })
+    process.exit(1)
+  }
+}
+
 const lifecycle = createLifecycle({ ownsBackgroundJobs, embedderEnabled })
 lifecycle.start()
 
@@ -121,7 +133,7 @@ function registerShutdownSignals(extra?: () => void | Promise<void>): void {
 }
 
 if (isStdio) {
-  const mcpServer = createMcpServer()
+  const mcpServer = createMcpServer(skillCatalog)
   const transport = new StdioServerTransport()
 
   const onDisconnect = (): void => {
@@ -150,7 +162,8 @@ if (isStdio) {
   let mcpHandle: McpHttpHandle
   try {
     mcpHandle = startMcpHttpServer(config.server.host, mcpPort, {
-      corsOrigins: config.mcp.corsOrigins
+      corsOrigins: config.mcp.corsOrigins,
+      skillCatalog
     })
   } catch (err) {
     if ((err as NodeJS.ErrnoException | null)?.code === 'EADDRINUSE') {

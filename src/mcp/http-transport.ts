@@ -6,6 +6,7 @@ import { config, type Config } from '../config'
 import { createGuardedPipeline } from '../middleware/guarded-pipeline'
 import { createErrorHandler, MAX_REQUEST_BODY_BYTES } from '../middleware/http-errors'
 import { createMcpHandler } from '@modelcontextprotocol/server'
+import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills'
 import { createMcpRouteHandler, SessionRegistry, type Session } from './mcp-route'
 import { drainRejectedBody } from './request-body'
 import { createMcpServer } from './server'
@@ -23,6 +24,7 @@ interface McpHttpOptions {
   corsOrigins?: string[]
   /** The config the server authenticates and sizes its sessions from; the frozen global when absent. */
   config?: Config
+  skillCatalog?: SkillCatalog
 }
 
 // Unknown errors must never surface as Hono's non-JSON 500: MCP clients parse JSON-RPC.
@@ -44,7 +46,8 @@ export function startMcpHttpServer(
     maxSessions: cfg.mcp.maxSessions,
     keepAliveMs: cfg.mcp.keepAliveMs,
     maxRequestBodyBytes: MAX_REQUEST_BODY_BYTES,
-    ttlMs: cfg.mcp.sessionTtlMs
+    ttlMs: cfg.mcp.sessionTtlMs,
+    skillCatalog: options.skillCatalog
   })
 
   getValidTokens(cfg)
@@ -87,7 +90,7 @@ export function startMcpHttpServer(
 
   // `legacy: 'reject'` keeps a routing disagreement a protocol error, and the factory must stay
   // unmemoized: an SDK factory instance cannot serve a second request.
-  const modern = createMcpHandler(() => createMcpServer(), {
+  const modern = createMcpHandler(() => createMcpServer(options.skillCatalog), {
     legacy: 'reject',
     keepAliveMs: cfg.mcp.keepAliveMs,
     maxSubscriptions: cfg.mcp.maxSubscriptions,
