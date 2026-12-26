@@ -17,7 +17,7 @@ const schema = z.object({
   confirm: z.boolean().optional(),
   severity: z.enum(['critical', 'warning', 'info']).optional()
 })
-const DEFAULT = { confirm: false }
+const DEFAULT: z.output<typeof schema> = { confirm: false }
 
 test('an absent body returns the default', async () => {
   expect(await jsonBodyOrDefault(makeContext(), DEFAULT)).toEqual({ confirm: false })
