@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/server'
+import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills'
 import { readFileSync } from 'fs'
 import { config } from '../config'
 import { VERSION } from '../version'
@@ -103,14 +104,15 @@ function loadInstructions(): string | undefined {
   return value
 }
 
-export function createMcpServer(): McpServer {
+export function createMcpServer(skillCatalog?: SkillCatalog): McpServer {
   const server = new McpServer(
     {
       name: 'synaptomind',
       version: VERSION
     },
     {
-      instructions: loadInstructions()
+      instructions: loadInstructions(),
+      ...(skillCatalog ? { extensions: [skillCatalog] } : {})
     }
   )
 

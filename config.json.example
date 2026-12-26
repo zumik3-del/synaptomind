@@ -8,6 +8,7 @@
     "httpPort": 3006,
     "instructionsFile": "",
     "stdioStandalone": false,
+    "skillsEnabled": false,
     "corsOrigins": [],
     "maxSessions": 100,
     "sessionTtlMs": 3600000,

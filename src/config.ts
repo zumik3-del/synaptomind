@@ -36,6 +36,7 @@ export interface Config {
     httpPort: number
     instructionsFile?: string
     stdioStandalone: boolean
+    skillsEnabled: boolean
     corsOrigins: string[]
     maxSessions: number
     sessionTtlMs: number
@@ -81,6 +82,7 @@ export const DEFAULTS: Config = {
     httpPort: 3006,
     instructionsFile: '',
     stdioStandalone: false,
+    skillsEnabled: false,
     corsOrigins: [],
     maxSessions: 100,
     sessionTtlMs: 3600_000,
@@ -143,6 +145,7 @@ export const ENV_MAPPINGS: EnvMapping[] = [
   M('SYNAPTOMIND_MCP_HTTP_PORT', 'mcp.httpPort', 'int'),
   M('SYNAPTOMIND_MCP_INSTRUCTIONS_FILE', 'mcp.instructionsFile', 'string'),
   M('SYNAPTOMIND_MCP_STDIO_STANDALONE', 'mcp.stdioStandalone', 'bool'),
+  M('SYNAPTOMIND_MCP_SKILLS_ENABLED', 'mcp.skillsEnabled', 'bool'),
   M('SYNAPTOMIND_MCP_CORS_ORIGINS', 'mcp.corsOrigins', 'list'),
   M('SYNAPTOMIND_MCP_MAX_SESSIONS', 'mcp.maxSessions', 'int'),
   M('SYNAPTOMIND_MCP_SESSION_TTL_MS', 'mcp.sessionTtlMs', 'int'),

@@ -6,6 +6,7 @@ import {
   type McpServer,
   WebStandardStreamableHTTPServerTransport
 } from '@modelcontextprotocol/server'
+import type { SkillCatalog } from '@modelcontextprotocol/server/ext/skills'
 import type { UserRef } from '../auth'
 import { bodyTooLargeResponse } from '../middleware/http-errors'
 import { disposePair, InMemoryEventStore } from './in-memory-event-store'
@@ -31,6 +32,7 @@ export interface SessionRegistryOptions {
   keepAliveMs: number
   maxRequestBodyBytes: number
   ttlMs: number
+  skillCatalog?: SkillCatalog
 }
 
 // Sessions live in this one process: an id issued by one instance is unknown to another, so the
@@ -65,7 +67,7 @@ export class SessionRegistry {
 
   /** Builds the server/transport pair; the session registers itself when the transport issues an id. */
   create(ref: UserRef): SessionPair {
-    const server = createMcpServer()
+    const server = createMcpServer(this.options.skillCatalog)
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: () => crypto.randomUUID(),
       keepAliveMs: this.options.keepAliveMs,
