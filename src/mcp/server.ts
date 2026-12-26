@@ -111,11 +111,10 @@ export function createMcpServer(skillCatalog?: SkillCatalog): McpServer {
       version: VERSION
     },
     {
-      instructions: loadInstructions()
+      instructions: loadInstructions(),
+      ...(skillCatalog ? { extensions: [skillCatalog] } : {})
     }
   )
-
-  skillCatalog?.attach(server)
 
   registerAllMemoryTools(server)
 
