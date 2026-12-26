@@ -160,4 +160,8 @@ operation.
 
 The Codex plugin in `plugins/synaptomind/` is separate. It helps Codex discover
 an already configured MCP server; it does not create, configure, or authorize
-this tunnel.
+this tunnel. The opt-in remote MCP skill (`mcp.skillsEnabled`, SEP-2640) is
+served by the MCP server itself rather than installed from `plugins/`; the
+tunnel does not configure or change either distribution path. The local plugin
+and remote skill are alternatives — do not enable both for the same host. See
+[Codex Plugin](codex-plugin.md#remote-mcp-skill-sep-2640).
