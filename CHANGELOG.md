@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.28.0
+
+> December 26, 2026
+
+- [`a0c00606`](https://github.com/zumik3-del/synaptomind/commit/a0c006069808ee1fd72a641a14031cdd44cd8e0c): fix(mcp): migrate skills wiring from deprecated attach() to constructor extensions
+- [`e03d8713`](https://github.com/zumik3-del/synaptomind/commit/e03d87133c82995d4682092aa537f2379c257101): fix(mcp): exclude canonical SKILL.md from biome format
+- [`240da2e1`](https://github.com/zumik3-del/synaptomind/commit/240da2e1489db13db61a624f4e8e5e099fbbb261): test(mcp): pin SEP-2640 skills surface, parity, HTTP and legacy behavior
+- [`b2d8a29b`](https://github.com/zumik3-del/synaptomind/commit/b2d8a29bbd8e934b41ab71b7a2652af8f9d10ca2): docs(mcp): document opt-in SEP-2640 skills flag, remote skill vs local plugin, rollback
+- [`55a7cc7f`](https://github.com/zumik3-del/synaptomind/commit/55a7cc7f9054df1af040719ba80adb3b8e5a336b): feat(mcp): serve static synaptomind skill over MCP behind skillsEnabled flag
+- [`fef56658`](https://github.com/zumik3-del/synaptomind/commit/fef566582c363c8ceeecb452cb188b800ad3dc83): fix(test): type utils default from schema output
+- [`75e3de0e`](https://github.com/zumik3-del/synaptomind/commit/75e3de0e3cd3dec5bb47578145ea400965d0764f): chore(deps): lock file maintenance
+- [`c79841e1`](https://github.com/zumik3-del/synaptomind/commit/c79841e12282fb6894f1d84d441edbcfe36fd725): chore(deps): update ghcr.io/renovatebot/renovate docker tag to v45.54.2
+- [`6783a681`](https://github.com/zumik3-del/synaptomind/commit/6783a68121909d9fb8900e5139f5b866a7d5ed76): fix(deps): move bun adapter import to @hono/bun for hono v5
+- [`45977a26`](https://github.com/zumik3-del/synaptomind/commit/45977a26cf4e820c8e68c0cf7adbade6888054fb): fix(deps): update dependency hono to v5
+- [`ba5be436`](https://github.com/zumik3-del/synaptomind/commit/ba5be4366d4ab45d63ee33fa4b785ff3f34b0ae3): chore(deps): update oven/bun docker tag to v1.5.0
+- [`9af04f99`](https://github.com/zumik3-del/synaptomind/commit/9af04f998a45ff8f5a652b9c8e3459b7b1bf5b64): chore(deps): update ghcr.io/renovatebot/renovate docker tag to v45.48.0
+- [`6a43422e`](https://github.com/zumik3-del/synaptomind/commit/6a43422eabf56f6f50654afdf0f03e39743f03b1): chore(deps): update renovatebot/github-action action to v48.0.4
+- [`0c7d7da8`](https://github.com/zumik3-del/synaptomind/commit/0c7d7da88c7cc762b62f6b927acde4233cfb27e3): chore(deps): update github/codeql-action digest to 536ab0c
+- [`4d9f3735`](https://github.com/zumik3-del/synaptomind/commit/4d9f3735f27f6895d20b2bee1003bee4854af139): test(eval): pin --real child env on a fresh DB path (#301)
+- [`b98418cf`](https://github.com/zumik3-del/synaptomind/commit/b98418cf8f65ce0faf032c9b64fa8d725823aed9): fix(eval): disable embedder batch worker in --real mode (#301)
+
 ## v0.27.0
 
 > December 14, 2026
