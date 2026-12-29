@@ -125,10 +125,12 @@ describe('overrides range gate #2679', () => {
   })
 
   test('allows a violation matched by an EXCEPTIONS entry', async () => {
-    // The same shape as the real #275 case, so the sanctioned entry is proven to
-    // match by override + consumer name and to print its reason.
-    const { script, cwd } = makeTree({ 'fast-uri': '4.2.4' }, [
-      { name: 'ajv', version: '8.20.0', dependencies: { 'fast-uri': '^3.0.1' } }
+    // The same shapes as the real #275 and #320 cases, so both sanctioned
+    // entries are proven to match by override + consumer name and to print
+    // their reasons (and neither is reported STALE).
+    const { script, cwd } = makeTree({ 'fast-uri': '4.2.4', 'adm-zip': '0.7.2' }, [
+      { name: 'ajv', version: '8.20.0', dependencies: { 'fast-uri': '^3.0.1' } },
+      { name: 'onnxruntime-node', version: '1.30.0', dependencies: { 'adm-zip': '^0.6.0' } }
     ])
     const { stdout, stderr, exitCode } = await runCheck(script, cwd)
     if (exitCode !== 0) console.error('[check-overrides] exception run failed:\n' + stdout + stderr)
@@ -137,7 +139,11 @@ describe('overrides range gate #2679', () => {
     expect(stdout).toContain(
       'ALLOWED fast-uri 4.2.4 > ajv declares ^3.0.1 (dependencies) at node_modules/ajv — '
     )
-    expect(stdout).toContain('1 allowed, 0 skipped')
+    expect(stdout).toContain(
+      'ALLOWED adm-zip 0.7.2 > onnxruntime-node declares ^0.6.0 (dependencies) at ' +
+        'node_modules/onnxruntime-node — '
+    )
+    expect(stdout).toContain('2 allowed, 0 skipped')
     expect(stdout).not.toContain('STALE exception')
   })
 

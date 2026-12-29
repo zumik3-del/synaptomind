@@ -46,6 +46,12 @@ const EXCEPTIONS: Exception[] = [
     consumer: 'ajv',
     reason:
       'verified against ajv 8.20.0: ajv compiles the $ref schemas @commitlint/config-validator loads and the commit-msg hook validates as before (manual check, #275)'
+  },
+  {
+    override: 'adm-zip',
+    consumer: 'onnxruntime-node',
+    reason:
+      'verified against onnxruntime-node 1.30.0: its only adm-zip use is the postinstall script/install-utils.js (new AdmZip(path), getEntry, extractEntryTo(entry, dir, false, true)); exercised with 0.7.2 on a nested-entry archive, extraction to basename matches 0.6.1 (#320)'
   }
 ]
 
